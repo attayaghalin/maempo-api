@@ -1,0 +1,78 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  ADMIN
+  CUSTOMER
+}
+
+enum OrderStatus {
+  PENDING
+  PAID
+  PREPARING
+  READY
+  COMPLETED
+  CANCELLED
+}
+
+model User {
+  id        String   @id @default(uuid())
+  name      String
+  email     String   @unique
+  password  String
+  role      Role     @default(CUSTOMER)
+  orders    Order[]
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@map("users")
+}
+
+model Menu {
+  id          String      @id @default(uuid())
+  name        String
+  description String?
+  price       Int
+  stock       Int
+  category    String
+  poDate      DateTime    @map("po_date")
+  isAvailable Boolean     @default(true) @map("is_available")
+  orderItems  OrderItem[]
+  createdAt   DateTime    @default(now()) @map("created_at")
+  updatedAt   DateTime    @updatedAt @map("updated_at")
+
+  @@map("menus")
+}
+
+model Order {
+  id         String      @id @default(uuid())
+  userId     String      @map("user_id")
+  user       User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  totalPrice Int         @map("total_price")
+  status     OrderStatus @default(PENDING)
+  notes      String?
+  paymentRef String?     @unique @map("payment_ref")
+  items      OrderItem[]
+  createdAt  DateTime    @default(now()) @map("created_at")
+  updatedAt  DateTime    @updatedAt @map("updated_at")
+
+  @@map("orders")
+}
+
+model OrderItem {
+  id              String @id @default(uuid())
+  orderId         String @map("order_id")
+  order           Order  @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  menuId          String @map("menu_id")
+  menu            Menu   @relation(fields: [menuId], references: [id], onDelete: Restrict)
+  quantity        Int
+  priceAtPurchase Int    @map("price_at_purchase")
+
+  @@map("order_items")
+}
